@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Murid;
+use App\Models\PeriodeUjian;
 use App\Models\Prestasi;
 use App\Models\TingkatPrestasi;
 use Illuminate\Http\Request;
@@ -16,18 +17,19 @@ use Illuminate\Validation\Rule;
  */
 class AchievementController extends Controller
 {
-    private const RELASI = ['murid.instrumen', 'tingkat', 'berkasTerakhir', 'verifikasiTerakhir.tingkat', 'verifikasiTerakhir.pengguna'];
+    private const RELASI = ['periode', 'murid.instrumen', 'tingkat', 'berkasTerakhir', 'verifikasiTerakhir.tingkat', 'verifikasiTerakhir.pengguna'];
 
     // ---------------------------------------------------------------- MURID
 
     public function mine(Request $request)
     {
         $student = $request->user()->murid;
+        $periode = PeriodeUjian::aktif();
         $achievements = $student ? $student->prestasi()->with(self::RELASI)->latest('id_prestasi')->get() : collect();
-        $score = $achievements->max(fn ($p) => $p->poin()) ?? 1;
+        $score = $achievements->where('id_periode', $periode->id_periode)->max(fn ($p) => $p->poin()) ?? 1;
         $label = TingkatPrestasi::where('poin', $score)->value('nama_tingkat');
 
-        return view('achievements.mine', compact('student', 'achievements', 'score', 'label'));
+        return view('achievements.mine', compact('student', 'achievements', 'score', 'label', 'periode'));
     }
 
     public function create(Request $request)
@@ -96,13 +98,17 @@ class AchievementController extends Controller
         $status = in_array($request->query('status'), ['disetujui', 'ditolak', 'all'], true)
             ? $request->query('status') : 'menunggu';
 
-        $achievements = Prestasi::with(self::RELASI)
+        $periode = PeriodeUjian::dariRequest($request);
+        $daftarPeriode = PeriodeUjian::daftar();
+
+        $achievements = Prestasi::with(self::RELASI)->where('id_periode', $periode->id_periode)
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->latest('id_prestasi')->get();
 
-        $counts = Prestasi::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $counts = Prestasi::where('id_periode', $periode->id_periode)
+            ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        return view('achievements.index', compact('achievements', 'status', 'counts'));
+        return view('achievements.index', compact('achievements', 'status', 'counts', 'periode', 'daftarPeriode'));
     }
 
     public function show(Prestasi $prestasi)
@@ -112,6 +118,10 @@ class AchievementController extends Controller
 
     public function verify(Request $request, Prestasi $prestasi)
     {
+        if ($prestasi->terkunci()) {
+            return back()->with('error', 'Bukti ini milik periode yang sudah ditutup sehingga tidak dapat diperiksa lagi.');
+        }
+
         $data = $request->validate([
             'keputusan' => 'required|in:disetujui,ditolak',
             'id_tingkat' => ['required_if:keputusan,disetujui', 'nullable', Rule::in(TingkatPrestasi::pilihan()->modelKeys())],
@@ -184,6 +194,7 @@ class AchievementController extends Controller
         $murid = $this->activeStudent($request);
         abort_unless($prestasi->id_murid === $murid->id_murid, 403);
         abort_if($prestasi->status === 'disetujui', 403, 'Bukti yang sudah disetujui tidak dapat diubah.');
+        abort_if($prestasi->terkunci(), 403, 'Bukti dari periode ujian yang sudah ditutup tidak dapat diubah.');
 
         return $murid;
     }

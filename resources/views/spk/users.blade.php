@@ -3,10 +3,12 @@
 
 @section('content')
 @php($roles = ['admin' => 'Admin', 'pemilik' => 'Pemilik', 'guru' => 'Guru', 'murid' => 'Murid'])
+@php($me = auth()->user())
+@php($pilihanRole = array_intersect_key($roles, array_flip($me->peranYangBolehDiberikan())))
 <div class="page-head">
     <div>
         <h1>Kelola akun</h1>
-        <p>Buatkan akun untuk murid, guru, dan pemilik; mereka dapat mengganti kata sandinya sendiri. Akun tidak dapat dihapus. Ubah status menjadi inactive untuk menutup akses masuk.</p>
+        <p>{{ $me->namaPeran() === 'pemilik' ? 'Buatkan akun untuk admin, pemilik, guru, dan murid' : 'Buatkan akun untuk admin, guru, dan murid. Akun pemilik hanya dapat dibuat dan diubah oleh pemilik' }}; mereka dapat mengganti kata sandinya sendiri. Akun tidak dapat dihapus. Ubah status menjadi inactive untuk menutup akses masuk.</p>
     </div>
     <div class="actions"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUser"><i class="bi bi-plus-lg"></i>Tambah akun</button></div>
 </div>
@@ -28,9 +30,13 @@
                     </td>
                     <td><span class="tag dot {{ $user->status_aktif ? 'ok' : '' }}">{{ $user->status_aktif ? 'Active' : 'Inactive' }}</span>@if($user->usesInitialPassword())<div class="small text-muted mt-1">Kata sandi awal</div>@endif</td>
                     <td class="text-end">
+                        @if(! $me->bolehKelolaAkun($user))
+                            <span class="text-muted small" title="Akun pemilik hanya dapat diubah oleh pemilik"><i class="bi bi-lock"></i> Dikelola pemilik</span>
+                        @else
                         <button type="button" class="btn btn-line btn-sm" data-bs-toggle="modal" data-bs-target="#editUser"
                             data-action="{{ route('users.update', $user->id_pengguna) }}"
                             data-record="{{ json_encode(['nama' => $user->nama, 'email' => $user->email, 'role' => $user->namaPeran(), 'id_murid' => $user->id_murid, 'status_aktif' => (int) $user->status_aktif]) }}"><i class="bi bi-pencil"></i>Edit</button>
+                        @endif
                     </td>
                 </tr>
             @endforeach
@@ -49,12 +55,12 @@
             <div class="modal-header"><h5 class="modal-title">{{ $isEdit ? 'Edit akun' : 'Tambah akun' }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
                 <div class="mb-3"><label class="form-label" for="{{ $modal }}-name">Nama lengkap</label><input id="{{ $modal }}-name" name="nama" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label" for="{{ $modal }}-email">Email</label><input id="{{ $modal }}-email" type="email" name="email" class="form-control" autocomplete="off" required></div>
+                <div class="mb-3"><label class="form-label" for="{{ $modal }}-email">Email</label><input id="{{ $modal }}-email" type="email" name="email" class="form-control" autocomplete="off" placeholder="nama@calistamusic.co" required><div class="form-text">Wajib memakai email @calistamusic.co.</div></div>
                 <div class="mb-3">
                     <label class="form-label" for="{{ $modal }}-role">Hak akses</label>
                     <select id="{{ $modal }}-role" name="role" class="form-select" data-role required>
                         <option value="">Pilih hak akses</option>
-                        @foreach($roles as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+                        @foreach($pilihanRole as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
                     </select>
                 </div>
                 <div class="mb-3" data-student hidden>

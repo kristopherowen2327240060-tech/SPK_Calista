@@ -6,9 +6,9 @@
 <div class="page-head">
     <div>
         <h1>Perankingan murid berprestasi</h1>
-        <p>Metode hybrid SAW-TOPSIS per instrumen. Hanya murid active dengan nilai C1 sampai C5 lengkap yang dihitung.</p>
+        <p><b>{{ $periode->nama() }}</b>. Metode hybrid SAW-TOPSIS per instrumen. {{ $periode->isAktif() ? 'Hanya murid active dengan nilai C1 sampai C5 lengkap yang dihitung.' : 'Dihitung dari nilai dan bobot yang dikunci saat periode ditutup.' }}</p>
     </div>
-    <div class="actions"><a href="{{ route('report.index') }}" class="btn btn-line"><i class="bi bi-file-earmark-text"></i>Buka laporan</a></div>
+    <div class="actions">@include('partials.periode', ['rute' => 'spk.calculate'])<a href="{{ route('report.index', ['periode' => $periode->id_periode]) }}" class="btn btn-line"><i class="bi bi-file-earmark-text"></i>Buka laporan</a></div>
 </div>
 
 @forelse($results as $instrument => $g)

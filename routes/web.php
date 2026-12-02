@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\SpkController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -50,12 +51,23 @@ Route::middleware('auth')->prefix('spk')->group(function () {
         Route::get('evaluations/{studentId}/edit', [SpkController::class, 'editEvaluation'])->name('evaluations.edit');
         Route::put('evaluations/{studentId}', [SpkController::class, 'updateEvaluation'])->name('evaluations.update');
 
+        Route::get('periods', [PeriodeController::class, 'index'])->name('periods.index');
+        Route::post('periods', [PeriodeController::class, 'store'])->name('periods.store');
+        Route::put('periods/{periode}', [PeriodeController::class, 'update'])->whereNumber('periode')->name('periods.update');
+        Route::post('periods/{periode}/reopen', [PeriodeController::class, 'ajukanBuka'])->whereNumber('periode')->name('periods.reopen');
+        Route::put('period-requests/{pengajuan}/cancel', [PeriodeController::class, 'batalkan'])->whereNumber('pengajuan')->name('period-requests.cancel');
+
         Route::get('users', [SpkController::class, 'indexUsers'])->name('users.index');
         Route::post('users', [SpkController::class, 'storeUser'])->name('users.store');
         Route::put('users/{id}', [SpkController::class, 'updateUser'])->name('users.update');
 
         Route::get('achievements', [AchievementController::class, 'index'])->name('achievements.index');
         Route::get('achievements/{prestasi}', [AchievementController::class, 'show'])->whereNumber('prestasi')->name('achievements.show');
+    });
+
+    // KHUSUS PEMILIK: menyetujui/menolak pengajuan membuka kembali periode
+    Route::middleware('role:pemilik')->group(function () {
+        Route::put('period-requests/{pengajuan}', [PeriodeController::class, 'putuskan'])->whereNumber('pengajuan')->name('period-requests.decide');
     });
 
     // 3. ADMIN: memeriksa bukti prestasi (C5)

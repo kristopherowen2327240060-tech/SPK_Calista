@@ -21,6 +21,19 @@ class Penilaian extends Model
     /** Predikat skala penilaian 1-5. */
     public const PREDIKAT = [1 => 'Sangat kurang', 2 => 'Kurang', 3 => 'Cukup', 4 => 'Baik', 5 => 'Sangat baik'];
 
+    protected static function booted(): void
+    {
+        // Nilai baru otomatis masuk ke periode yang sedang aktif
+        static::creating(function (Penilaian $p) {
+            $p->id_periode ??= PeriodeUjian::aktif()->id_periode;
+        });
+    }
+
+    public function periode(): BelongsTo
+    {
+        return $this->belongsTo(PeriodeUjian::class, 'id_periode');
+    }
+
     public function murid(): BelongsTo
     {
         return $this->belongsTo(Murid::class, 'id_murid');

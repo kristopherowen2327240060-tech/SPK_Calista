@@ -24,8 +24,34 @@ class Murid extends Model
 
     protected static function booted(): void
     {
+        // Kode murid otomatis dari kode instrumen: Piano -> P01, P02, ... Drum -> D01, ...
+        static::creating(function (Murid $murid) {
+            if (blank($murid->kode_murid)) {
+                $murid->kode_murid = static::kodeBerikutnya((int) $murid->id_instrumen);
+            }
+        });
+        // Pindah instrumen: kode ikut berganti ke urutan instrumen yang baru
+        static::updating(function (Murid $murid) {
+            if ($murid->isDirty('id_instrumen') && ! $murid->isDirty('kode_murid')) {
+                $murid->kode_murid = static::kodeBerikutnya((int) $murid->id_instrumen);
+            }
+        });
+
         // Murid baru langsung memiliki poin C5 = 1 sampai ada bukti yang disetujui.
         static::created(fn (Murid $murid) => $murid->syncC5());
+    }
+
+    /** Kode murid berikutnya untuk sebuah instrumen: nomor terbesar yang ada + 1, minimal 2 digit. */
+    public static function kodeBerikutnya(int $idInstrumen): string
+    {
+        $awalan = Instrumen::findOrFail($idInstrumen)->kode_instrumen;
+        $pola = '/^'.preg_quote($awalan, '/').'(\d+)$/';
+
+        $terbesar = static::where('kode_murid', 'like', $awalan.'%')->pluck('kode_murid')
+            ->map(fn ($kode) => preg_match($pola, $kode, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
+
+        return $awalan.str_pad((string) ($terbesar + 1), 2, '0', STR_PAD_LEFT);
     }
 
     public function instrumen(): BelongsTo
@@ -58,19 +84,30 @@ class Murid extends Model
         return $this->status === 'active';
     }
 
-    /** Nilai C5 = poin tertinggi dari bukti yang disetujui; tanpa bukti = 1. */
-    public function syncC5(): void
+    /** Nilai pada satu periode ujian. */
+    public function penilaianPeriode(PeriodeUjian $periode): HasMany
     {
+        return $this->penilaian()->where('id_periode', $periode->id_periode);
+    }
+
+    /**
+     * Nilai C5 periode = poin tertinggi dari bukti yang disetujui pada periode itu; tanpa bukti = 1.
+     * Periode yang sudah ditutup tidak pernah diubah.
+     */
+    public function syncC5(?PeriodeUjian $periode = null): void
+    {
+        $periode ??= PeriodeUjian::aktif();
         $kriteria = Kriteria::where('kode_kriteria', 'C5')->first();
-        if (! $kriteria) {
+        if (! $kriteria || ! $periode->isAktif()) {
             return;
         }
 
-        $nilai = $this->prestasi()->where('status', 'disetujui')->with('verifikasiTerakhir.tingkat')->get()
+        $nilai = $this->prestasi()->where('id_periode', $periode->id_periode)->where('status', 'disetujui')
+            ->with('verifikasiTerakhir.tingkat')->get()
             ->max(fn (Prestasi $p) => $p->poin()) ?? 1;
 
         Penilaian::updateOrCreate(
-            ['id_murid' => $this->id_murid, 'id_kriteria' => $kriteria->id_kriteria],
+            ['id_periode' => $periode->id_periode, 'id_murid' => $this->id_murid, 'id_kriteria' => $kriteria->id_kriteria],
             ['nilai' => $nilai],
         );
     }

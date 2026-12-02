@@ -36,7 +36,22 @@ class Prestasi extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn (Prestasi $prestasi) => $prestasi->murid->syncC5());
+        // Bukti baru masuk ke periode yang sedang aktif dan hanya memengaruhi C5 periode itu
+        static::creating(function (Prestasi $prestasi) {
+            $prestasi->id_periode ??= PeriodeUjian::aktif()->id_periode;
+        });
+        static::saved(fn (Prestasi $prestasi) => $prestasi->murid->syncC5($prestasi->periode));
+    }
+
+    public function periode(): BelongsTo
+    {
+        return $this->belongsTo(PeriodeUjian::class, 'id_periode');
+    }
+
+    /** Bukti dari periode yang sudah ditutup tidak bisa diubah atau diperiksa lagi. */
+    public function terkunci(): bool
+    {
+        return ! $this->periode->isAktif();
     }
 
     public function murid(): BelongsTo

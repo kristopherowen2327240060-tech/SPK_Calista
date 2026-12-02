@@ -68,14 +68,18 @@
             <input type="hidden" name="_modal" value="{{ $modal }}"><input type="hidden" name="_action">
             <div class="modal-header"><h5 class="modal-title">{{ $isEdit ? 'Edit data murid' : 'Tambah murid' }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label" for="{{ $modal }}-code">Kode murid</label><input id="{{ $modal }}-code" name="kode_murid" class="form-control" placeholder="Contoh: S01" required></div>
                 <div class="mb-3"><label class="form-label" for="{{ $modal }}-name">Nama lengkap</label><input id="{{ $modal }}-name" name="nama_murid" class="form-control" required></div>
                 <div class="mb-3">
                     <label class="form-label" for="{{ $modal }}-inst">Instrumen</label>
-                    <select id="{{ $modal }}-inst" name="id_instrumen" class="form-select" required>
+                    <select id="{{ $modal }}-inst" name="id_instrumen" class="form-select" data-kode-inst required>
                         <option value="">Pilih instrumen</option>
-                        @foreach($instruments as $inst)<option value="{{ $inst->id_instrumen }}">{{ $inst->nama_instrumen }}</option>@endforeach
+                        @foreach($instruments as $inst)<option value="{{ $inst->id_instrumen }}">{{ $inst->nama_instrumen }} ({{ $inst->kode_instrumen }})</option>@endforeach
                     </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="{{ $modal }}-code">Kode murid</label>
+                    <input id="{{ $modal }}-code" name="kode_murid" class="form-control bg-light" data-kode readonly tabindex="-1" placeholder="Otomatis setelah instrumen dipilih">
+                    <div class="form-text">{{ $isEdit ? 'Kode tetap, kecuali instrumen diganti: kode berganti ke nomor berikutnya instrumen baru.' : 'Dibuat otomatis dari instrumen, misalnya Piano menjadi P01, P02, dan seterusnya.' }}</div>
                 </div>
                 @if($isEdit)
                     <div>
@@ -95,3 +99,32 @@
 @endforeach
 @endif
 @endsection
+
+@if($manage)
+@push('scripts')
+<script>
+    // Pratinjau kode murid otomatis. Kode sebenarnya tetap dibuat server saat disimpan.
+    (() => {
+        const berikut = @json($kodeBerikutnya);
+        document.querySelectorAll('[data-kode-inst]').forEach(select => {
+            const form = select.form, kode = form.querySelector('[data-kode]');
+            const perbarui = () => {
+                kode.value = form.dataset.inst && select.value === form.dataset.inst
+                    ? form.dataset.kode
+                    : (berikut[select.value] || '');
+            };
+            select.addEventListener('change', perbarui);
+            perbarui();
+        });
+        // Modal edit: ingat instrumen dan kode asli murid yang dipilih
+        document.querySelectorAll('[data-record]').forEach(button => button.addEventListener('click', () => {
+            const record = JSON.parse(button.dataset.record);
+            const form = document.querySelector(button.dataset.bsTarget).querySelector('form');
+            form.dataset.inst = String(record.id_instrumen);
+            form.dataset.kode = record.kode_murid;
+            form.querySelector('[data-kode-inst]').dispatchEvent(new Event('change'));
+        }));
+    })();
+</script>
+@endpush
+@endif

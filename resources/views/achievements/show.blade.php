@@ -44,7 +44,9 @@
             </div>
         </div>
 
-        @if(auth()->user()->isAdmin())
+        @if(auth()->user()->isAdmin() && $achievement->terkunci())
+            <div class="note"><i class="bi bi-lock me-2"></i>Bukti ini milik {{ $achievement->periode->nama() }} yang sudah ditutup, sehingga tidak dapat diperiksa lagi.</div>
+        @elseif(auth()->user()->isAdmin())
             <form class="panel" method="POST" action="{{ route('achievements.verify', $achievement) }}">
                 @csrf @method('PUT')
                 <input type="hidden" name="revisi" value="{{ $achievement->berkasTerakhir->revisi }}">

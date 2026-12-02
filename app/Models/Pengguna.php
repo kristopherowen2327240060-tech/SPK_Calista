@@ -17,6 +17,9 @@ class Pengguna extends Authenticatable
 
     public const UPDATED_AT = 'diubah_pada';
 
+    /** Hanya email dengan domain ini yang boleh dipakai dan boleh login. */
+    public const DOMAIN_EMAIL = 'calistamusic.co';
+
     protected $table = 'pengguna';
 
     protected $primaryKey = 'id_pengguna';
@@ -44,6 +47,22 @@ class Pengguna extends Authenticatable
         ];
     }
 
+    /** Email berakhiran @calistamusic.co (huruf besar/kecil tidak dibedakan). */
+    public static function emailDiizinkan(?string $email): bool
+    {
+        return str_ends_with(mb_strtolower(trim((string) $email)), '@'.self::DOMAIN_EMAIL);
+    }
+
+    /** Aturan validasi email akun. */
+    public static function aturanEmail(): array
+    {
+        return ['required', 'email', 'max:255', function (string $attribute, mixed $value, \Closure $fail) {
+            if (! self::emailDiizinkan($value)) {
+                $fail('Email harus menggunakan domain @'.self::DOMAIN_EMAIL.'.');
+            }
+        }];
+    }
+
     public function peran(): BelongsTo
     {
         return $this->belongsTo(Peran::class, 'id_peran');
@@ -68,6 +87,23 @@ class Pengguna extends Authenticatable
     public function canManage(): bool
     {
         return in_array($this->namaPeran(), ['admin', 'pemilik'], true);
+    }
+
+    /**
+     * Role yang boleh diberikan akun ini saat membuat/mengedit akun.
+     * Pemilik boleh semua; admin tidak boleh membuat atau menjadikan akun sebagai pemilik.
+     */
+    public function peranYangBolehDiberikan(): array
+    {
+        $semua = ['admin', 'pemilik', 'guru', 'murid'];
+
+        return $this->namaPeran() === 'pemilik' ? $semua : array_values(array_diff($semua, ['pemilik']));
+    }
+
+    /** Admin tidak boleh mengubah akun pemilik (nama, email, kata sandi, status), agar tidak bisa masuk sebagai pemilik. */
+    public function bolehKelolaAkun(Pengguna $target): bool
+    {
+        return $this->namaPeran() === 'pemilik' || ($this->canManage() && $target->namaPeran() !== 'pemilik');
     }
 
     /** Masih memakai kata sandi yang dibuatkan admin. */

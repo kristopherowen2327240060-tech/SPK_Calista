@@ -7,7 +7,7 @@
         <h1>Laporan</h1>
         <p>Tiga murid terbaik per instrumen, siap dicetak atau disimpan sebagai PDF.</p>
     </div>
-    <div class="actions"><button type="button" onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i>Cetak / simpan PDF</button></div>
+    <div class="actions">@include('partials.periode', ['rute' => 'report.index'])<button type="button" onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i>Cetak / simpan PDF</button></div>
 </div>
 
 <div class="panel">
@@ -15,7 +15,7 @@
         <div class="text-center pb-4 mb-4" style="border-bottom: 3px double var(--c-ink)">
             <h2 class="fw-bold mb-1">Yayasan Calista Music Palembang</h2>
             <div>Laporan Hasil Seleksi Murid Berprestasi Berdasarkan Kategori Instrumen Musik</div>
-            <div class="text-muted small">Metode hybrid SAW (Simple Additive Weighting) dan TOPSIS</div>
+            <div class="fw-semibold">Periode {{ $periode->nama() }}</div>
         </div>
 
         @forelse($results as $instrument => $rows)

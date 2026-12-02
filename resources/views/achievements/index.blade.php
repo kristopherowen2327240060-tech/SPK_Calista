@@ -9,11 +9,17 @@
     </div>
 </div>
 
-<div class="chips mb-3" aria-label="Filter status">
+<div class="filters">
+<div class="chips" aria-label="Filter status">
     @foreach(\App\Models\Prestasi::STATUS + ['all' => 'Semua'] as $key => $label)
-        <a class="chip {{ $status === $key ? 'on' : '' }}" href="{{ route('achievements.index', ['status' => $key]) }}">{{ $label }} <span class="num">{{ $key === 'all' ? $counts->sum() : ($counts[$key] ?? 0) }}</span></a>
+        <a class="chip {{ $status === $key ? 'on' : '' }}" href="{{ route('achievements.index', ['status' => $key, 'periode' => $periode->id_periode]) }}">{{ $label }} <span class="num">{{ $key === 'all' ? $counts->sum() : ($counts[$key] ?? 0) }}</span></a>
     @endforeach
 </div>
+@include('partials.periode', ['rute' => 'achievements.index', 'params' => ['status' => $status]])
+</div>
+@unless($periode->isAktif())
+    <div class="note mb-3"><i class="bi bi-lock me-2"></i>{{ $periode->nama() }} sudah ditutup. Bukti pada periode ini hanya bisa dilihat.</div>
+@endunless
 
 <div class="panel">
     <div class="table-responsive">
@@ -30,7 +36,7 @@
                         <span class="tag dot {{ ['menunggu' => 'wait', 'disetujui' => 'ok', 'ditolak' => 'no'][$item->status] }}">{{ $item->labelStatus() }}</span>
                         @if($item->status === 'disetujui')<div class="small text-muted mt-1">{{ $item->poin() }} poin</div>@endif
                     </td>
-                    <td class="text-end"><a class="btn btn-sm {{ $item->status === 'menunggu' && auth()->user()->isAdmin() ? 'btn-primary' : 'btn-line' }}" href="{{ route('achievements.show', $item) }}">{{ $item->status === 'menunggu' && auth()->user()->isAdmin() ? 'Periksa' : 'Lihat' }}</a></td>
+                    <td class="text-end"><a class="btn btn-sm {{ $item->status === 'menunggu' && auth()->user()->isAdmin() && $periode->isAktif() ? 'btn-primary' : 'btn-line' }}" href="{{ route('achievements.show', $item) }}">{{ $item->status === 'menunggu' && auth()->user()->isAdmin() && $periode->isAktif() ? 'Periksa' : 'Lihat' }}</a></td>
                 </tr>
             @empty
                 <tr><td colspan="6"><div class="empty"><i class="bi bi-inbox"></i><b>Tidak ada bukti</b>{{ $status === 'menunggu' ? 'Semua bukti sudah diperiksa.' : 'Belum ada bukti dengan status ini.' }}</div></td></tr>

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Kriteria;
 use App\Models\Murid;
+use App\Models\PeriodeUjian;
 
 /**
  * Perhitungan hybrid SAW-TOPSIS, per kategori instrumen.
@@ -12,14 +12,17 @@ use App\Models\Murid;
  * TOPSIS : solusi ideal, jarak, dan nilai preferensi akhir (Vi).
  *
  * Dipakai bersama oleh halaman perankingan, laporan, dan dashboard agar hasilnya selalu sama.
- * Hanya murid aktif dengan nilai lengkap yang ikut dihitung.
+ * Dihitung per periode ujian. Periode aktif: hanya murid aktif dengan nilai lengkap.
+ * Periode yang sudah ditutup: semua murid yang punya nilai lengkap di periode itu (walaupun sekarang
+ * sudah inactive), dengan bobot yang dibekukan saat penutupan, sehingga hasilnya tidak berubah.
  */
 class SpkCalculator
 {
     /** @return array<string, array> hasil per instrumen */
-    public function calculate(): array
+    public function calculate(?PeriodeUjian $periode = null): array
     {
-        $criteria = Kriteria::orderBy('kode_kriteria')->get();
+        $periode ??= PeriodeUjian::aktif();
+        $criteria = $periode->kriteria();
         $totalBobot = (float) $criteria->sum('bobot');
 
         if ($criteria->isEmpty() || $totalBobot <= 0) {
@@ -29,7 +32,12 @@ class SpkCalculator
         $weights = $criteria->mapWithKeys(fn ($c) => [$c->id_kriteria => $c->bobot / $totalBobot])->all();
         $types = $criteria->mapWithKeys(fn ($c) => [$c->id_kriteria => $c->jenis])->all();
 
-        return Murid::active()->with('penilaian', 'instrumen')->orderBy('kode_murid')->get()
+        $idPeriode = $periode->id_periode;
+
+        return Murid::query()
+            ->when($periode->isAktif(), fn ($q) => $q->active(), fn ($q) => $q->whereHas('penilaian', fn ($p) => $p->where('id_periode', $idPeriode)))
+            ->with(['instrumen', 'penilaian' => fn ($q) => $q->where('id_periode', $idPeriode)])
+            ->orderBy('kode_murid')->get()
             ->groupBy(fn ($m) => $m->instrumen->nama_instrumen)
             ->sortKeys()
             ->map(fn ($murid) => $this->calculateGroup($murid, $criteria, $weights, $types))

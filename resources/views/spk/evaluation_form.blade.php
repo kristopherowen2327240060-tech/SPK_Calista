@@ -9,7 +9,7 @@
 <div class="page-head">
     <div>
         <h1>{{ $student ? 'Edit nilai '.$student->nama_murid : 'Input nilai evaluasi' }}</h1>
-        <p>{{ $student ? $student->kode_murid.', '.$student->instrumen->nama_instrumen : 'Pilih murid, lalu beri nilai 1 (sangat kurang) sampai 5 (sangat baik).' }}</p>
+        <p><span class="tag ok me-1"><i class="bi bi-calendar-check"></i> {{ $periode->nama() }}</span> {{ $student ? $student->kode_murid.', '.$student->instrumen->nama_instrumen : 'Pilih murid, lalu beri nilai 1 (sangat kurang) sampai 5 (sangat baik).' }}</p>
     </div>
 </div>
 

@@ -6,7 +6,10 @@
 <body>
 @php
     $me = auth()->user();
-    $pendingCount = $me->canManage() ? \App\Models\Prestasi::where('status', 'menunggu')->count() : 0;
+    $periodeAktif = \App\Models\PeriodeUjian::aktif();
+    // Pemilik melihat jumlah pengajuan buka kembali periode yang menunggu keputusannya
+    $pengajuanCount = $me->namaPeran() === 'pemilik' ? \App\Models\PengajuanBukaPeriode::where('status', 'menunggu')->count() : 0;
+    $pendingCount = $me->canManage() ? \App\Models\Prestasi::where('id_periode', $periodeAktif->id_periode)->where('status', 'menunggu')->count() : 0;
     $roleLabel = ['admin' => 'Admin', 'pemilik' => 'Pemilik', 'guru' => 'Guru', 'murid' => 'Murid'][$me->namaPeran()] ?? $me->namaPeran();
 
     // [label grup => [[rute, pola aktif, ikon, teks, jumlah]]]
@@ -25,6 +28,7 @@
                 $me->canManage() ? ['users.index', 'spk/users*', 'bi-person-gear', 'Kelola Akun', 0] : null,
             ]),
             'Penilaian' => array_filter([
+                $me->canManage() ? ['periods.index', 'spk/periods*', 'bi-calendar3', 'Periode Ujian', $pengajuanCount] : null,
                 ['evaluations.index', ['spk/evaluations', 'spk/evaluations/create', 'spk/evaluations/*/edit'], 'bi-clipboard-check', 'Nilai Evaluasi', 0],
                 $me->namaPeran() === 'guru' ? ['evaluations.c3.create', 'spk/evaluations/c3*', 'bi-pencil-square', 'Input Nilai C3', 0] : null,
                 $me->canManage() ? ['achievements.index', 'spk/achievements*', 'bi-award', 'Bukti Prestasi C5', $pendingCount] : null,
@@ -46,6 +50,8 @@
         <span class="brand-mark"><i class="bi bi-music-note-beamed"></i></span>
         <span><b>Calista Music</b><small>SPK Murid Berprestasi</small></span>
     </a>
+    <div class="side-label" style="margin-top:.25rem">Periode berjalan</div>
+    <div class="px-3 pb-2"><span class="tag ok"><i class="bi bi-calendar-check"></i> {{ $periodeAktif->nama() }}</span></div>
     <nav class="side-nav">
         @foreach($menu as $label => $links)
             <div class="side-label">{{ $label }}</div>

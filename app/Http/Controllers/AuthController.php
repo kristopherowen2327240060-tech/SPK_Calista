@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,12 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
+        $credentials['email'] = mb_strtolower(trim($credentials['email']));
+
+        // Hanya akun dengan email @calistamusic.co yang boleh masuk
+        if (! Pengguna::emailDiizinkan($credentials['email'])) {
+            return back()->withInput($request->only('email'))->with('error', 'Hanya email @'.Pengguna::DOMAIN_EMAIL.' yang dapat login.');
+        }
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();

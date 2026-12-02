@@ -6,7 +6,7 @@
 <div class="page-head">
     <div>
         <h1>Selamat datang, {{ $me->nama }}</h1>
-        <p>Ringkasan penilaian murid berprestasi Yayasan Calista Music Palembang.</p>
+        <p>Ringkasan penilaian murid berprestasi Yayasan Calista Music Palembang, <b>{{ $periode->nama() }}</b>.</p>
     </div>
     <div class="actions">
         <a href="{{ route('spk.calculate') }}" class="btn btn-primary"><i class="bi bi-trophy"></i>Lihat perankingan</a>

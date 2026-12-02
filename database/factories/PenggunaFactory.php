@@ -14,7 +14,7 @@ class PenggunaFactory extends Factory
         return [
             'id_peran' => Peran::where('nama_peran', 'murid')->value('id_peran'),
             'nama' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+            'email' => fake()->unique()->userName().'@'.Pengguna::DOMAIN_EMAIL,
             'kata_sandi' => 'password',
         ];
     }

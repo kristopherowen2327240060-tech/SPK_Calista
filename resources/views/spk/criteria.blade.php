@@ -7,6 +7,7 @@
     <div>
         <h1>Kriteria &amp; bobot</h1>
         <p>Bobot dinormalisasi otomatis: bobot kriteria dibagi total bobot ({{ rtrim(rtrim(number_format($totalWeight, 2, ',', '.'), '0'), ',') }}).</p>
+        <p class="small">Perubahan bobot hanya berlaku untuk periode yang sedang berjalan. Periode yang sudah ditutup tetap memakai bobot saat ditutup.</p>
     </div>
 </div>
 

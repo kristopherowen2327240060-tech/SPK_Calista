@@ -19,9 +19,9 @@
     <div class="score-hero">
         <div class="big num">{{ $score }}</div>
         <div>
-            <b>Nilai C5 Anda saat ini</b>
+            <b>Nilai C5 Anda, {{ $periode->nama() }}</b>
             <div>{{ $label }}</div>
-            <small>Diambil dari tingkat tertinggi yang disetujui. Tanpa bukti, sistem memberi poin 1.</small>
+            <small>Diambil dari tingkat tertinggi yang disetujui pada periode ini. Tanpa bukti, sistem memberi poin 1.</small>
         </div>
     </div>
 
@@ -33,6 +33,7 @@
                 <div class="grow">
                     <b>{{ $item->nama_acara }}</b>
                     <div class="text-muted">{{ $item->tingkat->nama_tingkat }}, {{ $item->tanggal_acara->translatedFormat('d F Y') }}</div>
+                    <div class="small text-muted">{{ $item->periode->nama() }}@unless($item->periode->isAktif()) <i class="bi bi-lock" title="Periode sudah ditutup"></i>@endunless</div>
                     @if($item->status === 'disetujui' && $item->hasil()?->id_tingkat !== $item->id_tingkat)
                         <div class="small mt-1">Kategori disesuaikan admin: <b>{{ $item->hasil()->tingkat->nama_tingkat }}</b></div>
                     @endif
@@ -42,7 +43,7 @@
                     @if($item->status === 'disetujui')<span class="point" title="Poin C5">{{ $item->poin() }}</span>@endif
                     <span class="tag dot {{ ['menunggu' => 'wait', 'disetujui' => 'ok', 'ditolak' => 'no'][$item->status] }}">{{ $item->labelStatus() }}</span>
                     <a class="btn btn-line btn-sm" href="{{ route('achievements.file', $item) }}" target="_blank">Lihat</a>
-                    @if($canSend && $item->status !== 'disetujui')<a class="btn btn-line btn-sm" href="{{ route('achievements.edit', $item) }}">{{ $item->status === 'ditolak' ? 'Perbaiki' : 'Edit' }}</a>@endif
+                    @if($canSend && $item->status !== 'disetujui' && ! $item->terkunci())<a class="btn btn-line btn-sm" href="{{ route('achievements.edit', $item) }}">{{ $item->status === 'ditolak' ? 'Perbaiki' : 'Edit' }}</a>@endif
                 </div>
             </div>
         @empty

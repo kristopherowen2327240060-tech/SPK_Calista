@@ -4,21 +4,24 @@
 @section('content')
 <div class="print-only text-center pb-3 mb-4" style="border-bottom: 3px double var(--c-ink)">
     <div class="fs-4 fw-bold">Yayasan Calista Music Palembang</div>
-    <div>Transkrip Nilai Murid</div>
+    <div>Transkrip Nilai Murid, {{ $periode->nama() }}</div>
 </div>
 <div class="page-head no-print">
     <div>
         <h1>Transkrip nilai</h1>
-        <p>Halaman ini hanya menampilkan nilai Anda sendiri.</p>
+        <p>Halaman ini hanya menampilkan nilai Anda sendiri. Pilih periode untuk melihat nilai ujian sebelumnya.</p>
     </div>
     @if($student)
-        <div class="actions no-print"><button type="button" onclick="window.print()" class="btn btn-line"><i class="bi bi-printer"></i>Cetak transkrip</button></div>
+        <div class="actions no-print">@include('partials.periode', ['rute' => 'student.grades'])<button type="button" onclick="window.print()" class="btn btn-line"><i class="bi bi-printer"></i>Cetak transkrip</button></div>
     @endif
 </div>
 
 @if(! $student)
     <div class="panel"><div class="empty"><i class="bi bi-person-x"></i><b>Akun belum terhubung</b>Hubungi admin agar akun Anda dihubungkan dengan data murid.</div></div>
 @else
+    @unless($periode->isAktif())
+        <div class="note mb-3"><i class="bi bi-lock me-2"></i>Transkrip {{ $periode->nama() }}. Nilai periode ini sudah final.</div>
+    @endunless
     @unless($student->isActive())
         <div class="note mb-3">Status Anda <b>inactive</b>. Nilai tetap bisa dilihat, tetapi tidak ikut perankingan.</div>
     @endunless
@@ -33,7 +36,7 @@
 
     @php($filled = $criteria->filter(fn ($c) => $scores->has($c->id_kriteria)))
     <div class="panel">
-        <div class="panel-head"><h2>Rincian nilai</h2><span class="text-muted">Skala 1 sampai 5</span></div>
+        <div class="panel-head"><h2>Rincian nilai {{ $periode->nama() }}</h2><span class="text-muted">Skala 1 sampai 5</span></div>
         <div class="table-responsive">
             <table class="table">
                 <thead><tr><th>Kode</th><th>Kriteria</th><th class="text-end">Bobot</th><th class="text-center">Nilai</th><th>Predikat</th></tr></thead>
@@ -66,7 +69,7 @@
     </p>
     <div class="print-only text-end mt-5">Palembang, {{ now()->translatedFormat('d F Y') }}</div>
 
-    @if($student->isActive())
+    @if($student->isActive() && $periode->isAktif())
         <div class="panel no-print"><div class="panel-body d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div><b>Punya prestasi atau pernah tampil di acara luar?</b><div class="text-muted">Kirim foto, video, atau sertifikat untuk menaikkan nilai C5.</div></div>
             <a href="{{ route('achievements.mine') }}" class="btn btn-primary">Buka bukti prestasi</a>
