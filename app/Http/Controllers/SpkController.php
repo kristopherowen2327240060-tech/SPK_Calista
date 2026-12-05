@@ -301,6 +301,16 @@ class SpkController extends Controller
         return view('spk.my_grades', compact('student', 'criteria', 'scores', 'totalWeight', 'tingkat', 'periode', 'daftarPeriode'));
     }
 
+    /** Notifikasi murid sendiri. Membuka halaman ini menandai semua notifikasi sudah dibaca. */
+    public function notifications()
+    {
+        $student = Auth::user()->murid;
+        $items = $student ? $student->notifikasi()->with('periode')->latest('dibuat_pada')->latest('id_notifikasi')->get() : collect();
+        $student?->notifikasi()->belumDibaca()->update(['dibaca_pada' => now()]);
+
+        return view('spk.notifications', compact('student', 'items'));
+    }
+
     // ============================== HASIL & LAPORAN ==============================
 
     public function calculateSpk(Request $request, SpkCalculator $calculator)

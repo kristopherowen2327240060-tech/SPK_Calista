@@ -166,6 +166,17 @@ a.stat:hover { border-color: var(--c-primary); color: inherit; }
 .score-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--c-line); position: relative; }
 .score-row:last-child { border-bottom: 0; }
 .score-row > div:first-child { flex: 1 1 280px; }
+.score-row .score-hint { flex: 1 1 100%; font-size: .85rem; color: var(--c-muted, #6b7c79); background: #f6f8f8; border-radius: 8px; padding: .45rem .75rem; }
+.score-row .score-hint.on { background: var(--c-primary-soft); color: var(--c-primary-dark); }
+.score-row .rubrik { flex: 1 1 100%; font-size: .85rem; }
+.score-row .rubrik summary { cursor: pointer; color: var(--c-primary); font-weight: 600; width: max-content; }
+.score-row .rubrik table { margin-top: .5rem; }
+.score-row .rubrik td { vertical-align: middle; }
+.c3-input.is-invalid { border-color: var(--c-red); background: var(--c-red-soft); }
+.notif-item { display: flex; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--c-line); }
+.notif-item:last-child { border-bottom: 0; }
+.notif-item.unread { background: var(--c-brass-soft); }
+.notif-item .notif-icon { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--c-brass); color: #fff; font-size: 1.2rem; }
 
 .choice { display: grid; gap: .6rem; }
 .choice.three { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

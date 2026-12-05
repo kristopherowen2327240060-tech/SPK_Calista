@@ -63,7 +63,7 @@ class SpkCalculator
                 continue;
             }
 
-            $info[$murid->id_murid] = ['kode' => $murid->kode_murid, 'nama' => $murid->nama_murid];
+            $info[$murid->id_murid] = ['id_murid' => $murid->id_murid, 'kode' => $murid->kode_murid, 'nama' => $murid->nama_murid];
             foreach ($ids as $cid) {
                 $x[$murid->id_murid][$cid] = (float) $scores[$cid];
             }

@@ -78,6 +78,7 @@ Route::middleware('auth')->prefix('spk')->group(function () {
     // 4. MURID: nilai pribadi dan bukti prestasi
     Route::middleware('role:murid')->group(function () {
         Route::get('my-grades', [SpkController::class, 'myGrades'])->name('student.grades');
+        Route::get('notifications', [SpkController::class, 'notifications'])->name('student.notifications');
         Route::get('my-achievements', [AchievementController::class, 'mine'])->name('achievements.mine');
         Route::get('my-achievements/create', [AchievementController::class, 'create'])->name('achievements.create');
         Route::post('my-achievements', [AchievementController::class, 'store'])->name('achievements.store');

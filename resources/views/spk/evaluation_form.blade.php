@@ -44,11 +44,28 @@
                             </div>
                         </div>
                     @else
+                        @php($rubrik = $c->rubrik())
                         <div class="seg" role="radiogroup" aria-label="Nilai {{ $c->kode_kriteria }}">
                             @for($i = 1; $i <= 5; $i++)
-                                <label><input type="radio" name="nilai[{{ $c->id_kriteria }}]" value="{{ $i }}" required @checked((string) old("nilai.{$c->id_kriteria}", $scores[$c->id_kriteria] ?? '') === (string) $i)>{{ $i }}</label>
+                                <label title="{{ $i }} = {{ \App\Models\Penilaian::PREDIKAT[$i] }}"><input type="radio" name="nilai[{{ $c->id_kriteria }}]" value="{{ $i }}" required
+                                    data-predikat="{{ \App\Models\Penilaian::PREDIKAT[$i] }}" data-rubrik="{{ $rubrik[$i] ?? '' }}"
+                                    @checked((string) old("nilai.{$c->id_kriteria}", $scores[$c->id_kriteria] ?? '') === (string) $i)>{{ $i }}</label>
                             @endfor
                         </div>
+                        <div class="score-hint" data-hint>Pilih nilai untuk melihat keterangannya.</div>
+                        @if($rubrik)
+                            <details class="rubrik">
+                                <summary>Lihat panduan penilaian {{ $c->kode_kriteria }}</summary>
+                                <table class="table table-sm mb-0">
+                                    <thead><tr><th>Kategori</th><th>Keterangan</th><th class="text-center">Nilai</th></tr></thead>
+                                    <tbody>
+                                    @foreach($rubrik as $nilai => $teks)
+                                        <tr><td class="text-nowrap">{{ \App\Models\Penilaian::PREDIKAT[$nilai] }}</td><td>{{ $teks }}</td><td class="text-center"><span class="point">{{ $nilai }}</span></td></tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </details>
+                        @endif
                     @endif
                 </div>
             @endforeach
@@ -60,6 +77,26 @@
     </div>
 </form>
 @endsection
+
+@push('scripts')
+<script>
+    // Keterangan nilai yang dipilih (predikat, dan panduan penilaian bila ada) tampil di bawah pilihan.
+    window.updateScoreHints = () => document.querySelectorAll('.score-row').forEach(row => {
+        const hint = row.querySelector('[data-hint]');
+        if (!hint) return;
+        const r = row.querySelector('.seg input:checked');
+        hint.classList.toggle('on', !!r);
+        hint.innerHTML = '';
+        if (!r) { hint.textContent = 'Pilih nilai untuk melihat keterangannya.'; return; }
+        const b = document.createElement('b');
+        b.textContent = r.value + ' = ' + r.dataset.predikat;
+        hint.append(b);
+        if (r.dataset.rubrik) hint.append(document.createTextNode(': ' + r.dataset.rubrik));
+    });
+    document.querySelectorAll('.seg input').forEach(r => r.addEventListener('change', window.updateScoreHints));
+    window.updateScoreHints();
+</script>
+@endpush
 
 @if(! $student)
 @push('scripts')
@@ -76,6 +113,7 @@
                 r.checked = String(scores[cid] ?? '') === r.value;
             });
             document.querySelectorAll('[data-auto]').forEach(el => { el.textContent = scores[el.dataset.auto] ?? '–'; });
+            window.updateScoreHints();
         },
     });
 </script>

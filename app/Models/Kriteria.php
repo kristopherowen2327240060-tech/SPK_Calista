@@ -26,6 +26,23 @@ class Kriteria extends Model
         'C5' => 'Pencapaian/keikutsertaan dalam kompetisi atau pertunjukan musik luar lembaga.',
     ];
 
+    /** Panduan penilaian skala 1-5 per kriteria: [nilai => keterangan]. Kriteria tanpa panduan hanya memakai predikat. */
+    public const RUBRIK = [
+        'C1' => [
+            5 => 'Mampu membaca sight-reading notasi kompleks dengan tempo dan ritme sempurna tanpa jeda.',
+            4 => 'Mampu membaca not balok dengan lancar, hanya sedikit jeda pada tangga nada/ritme rumit.',
+            3 => 'Mampu membaca notasi dasar hingga menengah, namun masih membutuhkan bantuan petunjuk tempo.',
+            2 => 'Hanya bisa membaca not balok tingkat dasar dan sering keliru dalam membaca durasi ketukan.',
+            1 => 'Belum bisa membaca not balok secara mandiri.',
+        ],
+    ];
+
+    /** @return array<int, string> */
+    public function rubrik(): array
+    {
+        return self::RUBRIK[$this->kode_kriteria] ?? [];
+    }
+
     public function penilaian(): HasMany
     {
         return $this->hasMany(Penilaian::class, 'id_kriteria');

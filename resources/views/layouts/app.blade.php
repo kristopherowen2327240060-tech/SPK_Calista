@@ -10,6 +10,8 @@
     // Pemilik melihat jumlah pengajuan buka kembali periode yang menunggu keputusannya
     $pengajuanCount = $me->namaPeran() === 'pemilik' ? \App\Models\PengajuanBukaPeriode::where('status', 'menunggu')->count() : 0;
     $pendingCount = $me->canManage() ? \App\Models\Prestasi::where('id_periode', $periodeAktif->id_periode)->where('status', 'menunggu')->count() : 0;
+    // Murid melihat jumlah notifikasi (murid berprestasi) yang belum dibaca
+    $notifCount = $me->namaPeran() === 'murid' && $me->id_murid ? \App\Models\Notifikasi::where('id_murid', $me->id_murid)->belumDibaca()->count() : 0;
     $roleLabel = ['admin' => 'Admin', 'pemilik' => 'Pemilik', 'guru' => 'Guru', 'murid' => 'Murid'][$me->namaPeran()] ?? $me->namaPeran();
 
     // [label grup => [[rute, pola aktif, ikon, teks, jumlah]]]
@@ -17,6 +19,7 @@
         ? ['Menu' => [
             ['student.grades', 'spk/my-grades', 'bi-journal-text', 'Transkrip Nilai', 0],
             ['achievements.mine', 'spk/my-achievements*', 'bi-award', 'Bukti Prestasi', 0],
+            ['student.notifications', 'spk/notifications', 'bi-bell', 'Notifikasi', $notifCount],
         ]]
         : array_filter([
             'Utama' => [
@@ -59,7 +62,7 @@
                 @php($active = request()->is(...(array) $pattern))
                 <a class="side-link {{ $active ? 'active' : '' }}" href="{{ route($route) }}" @if($active) aria-current="page" @endif>
                     <i class="bi {{ $icon }}"></i>{{ $text }}
-                    @if($count > 0)<span class="count" title="Menunggu pemeriksaan">{{ $count }}</span>@endif
+                    @if($count > 0)<span class="count" title="{{ $route === 'student.notifications' ? 'Belum dibaca' : 'Menunggu pemeriksaan' }}">{{ $count }}</span>@endif
                 </a>
             @endforeach
         @endforeach
@@ -82,6 +85,12 @@
             <div class="note no-print mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span><i class="bi bi-shield-lock me-2"></i>Anda masih memakai kata sandi dari admin. Ganti agar hanya Anda yang mengetahuinya.</span>
                 <a href="{{ route('password.edit') }}" class="btn btn-line btn-sm">Ganti kata sandi</a>
+            </div>
+        @endif
+        @if($notifCount > 0 && ! request()->is('spk/notifications'))
+            <div class="note no-print mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-trophy-fill me-2"></i><b>Selamat!</b> Anda terpilih sebagai murid berprestasi. Ada {{ $notifCount }} notifikasi baru untuk Anda.</span>
+                <a href="{{ route('student.notifications') }}" class="btn btn-line btn-sm">Lihat notifikasi</a>
             </div>
         @endif
         @yield('content')

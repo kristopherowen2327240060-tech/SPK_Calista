@@ -111,6 +111,8 @@ class PeriodeUjian extends Model
                 $lama->bobot()->updateOrCreate(['id_kriteria' => $k->id_kriteria], ['bobot' => $k->bobot, 'jenis' => $k->jenis]);
             }
             $lama->update(['status' => 'ditutup', 'ditutup_pada' => now()]);
+            // Hasil periode lama sudah final: kabari murid berprestasi
+            Notifikasi::kirimUntukPeriode($lama);
         }
 
         foreach ($this->bobot()->get() as $b) {
@@ -118,6 +120,8 @@ class PeriodeUjian extends Model
         }
         $this->bobot()->delete();
         $this->update(['status' => 'aktif', 'ditutup_pada' => null]);
+        // Dibuka kembali: hasil belum final, notifikasinya ditarik sampai periode ini ditutup lagi
+        Notifikasi::kirimUntukPeriode($this);
 
         Murid::active()->get()->each->syncC5($this);
     }

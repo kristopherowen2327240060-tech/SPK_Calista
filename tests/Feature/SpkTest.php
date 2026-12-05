@@ -790,4 +790,54 @@ class SpkTest extends TestCase
         $this->assertSame('dibatalkan', $pengajuan->fresh()->status);
         $this->actingAs($this->user('pemilik'))->put("/spk/period-requests/{$pengajuan->id_pengajuan}", ['keputusan' => 'disetujui'])->assertSessionHas('error');
     }
+
+    public function test_form_nilai_menampilkan_panduan_c1(): void
+    {
+        $this->actingAs($this->user('admin'))->get('/spk/evaluations/create')->assertOk()
+            ->assertSee('Lihat panduan penilaian C1')
+            ->assertSee('Belum bisa membaca not balok secara mandiri.')
+            ->assertSee('Mampu membaca sight-reading notasi kompleks dengan tempo dan ritme sempurna tanpa jeda.');
+    }
+
+    public function test_nilai_indikator_c3_lebih_dari_100_ditolak(): void
+    {
+        $student = Murid::first();
+        foreach ([101, 150, 0, 1000] as $salah) {
+            $this->actingAs($this->user('guru'))->post('/spk/evaluations/c3', ['indikator' => [$student->id_murid => [1 => $salah, 2 => 90]]])
+                ->assertSessionHasErrors();
+        }
+        $this->actingAs($this->user('guru'))->post('/spk/evaluations/c3', ['indikator' => [$student->id_murid => [1 => 100, 2 => 100]]])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_notifikasi_murid_berprestasi_saat_periode_ditutup(): void
+    {
+        $lama = PeriodeUjian::aktif();
+        $juara = collect((new SpkCalculator)->calculate($lama))->map(fn ($g) => $g['rankings'][0]['id_murid'] ?? null)->filter()->values();
+        $this->assertNotEmpty($juara);
+        $this->assertSame(0, \App\Models\Notifikasi::count());
+
+        $this->bukaPeriodeBaru();
+        $this->assertEqualsCanonicalizing($juara->all(), \App\Models\Notifikasi::where('id_periode', $lama->id_periode)->pluck('id_murid')->all());
+
+        // Akun murid juara melihat notifikasi, lalu ditandai dibaca
+        $murid = Murid::findOrFail($juara->first());
+        $akun = $murid->pengguna ?? Pengguna::create([
+            'id_peran' => Peran::where('nama_peran', 'murid')->value('id_peran'), 'id_murid' => $murid->id_murid,
+            'nama' => $murid->nama_murid, 'email' => 'juara@calistamusic.co', 'kata_sandi' => 'password',
+        ]);
+        $this->actingAs($akun)->get('/spk/my-grades')->assertOk()->assertSee('murid berprestasi');
+        $this->actingAs($akun)->get('/spk/notifications')->assertOk()->assertSee('Selamat! Anda murid berprestasi')->assertSee($lama->nama());
+        $this->assertSame(0, \App\Models\Notifikasi::where('id_murid', $murid->id_murid)->belumDibaca()->count());
+
+        // Murid lain tidak melihat notifikasi juara
+        $bukanJuara = Murid::whereNotIn('id_murid', $juara)->whereHas('pengguna')->first();
+        if ($bukanJuara) {
+            $this->actingAs($bukanJuara->pengguna)->get('/spk/notifications')->assertOk()->assertSee('Belum ada notifikasi');
+        }
+
+        // Periode dibuka kembali: notifikasi ditarik
+        $this->actingAs($this->user('pemilik'))->post("/spk/periods/{$lama->id_periode}/reopen", ['alasan' => 'Salah tutup'])->assertSessionHas('success');
+        $this->assertSame(0, \App\Models\Notifikasi::where('id_periode', $lama->id_periode)->count());
+    }
 }

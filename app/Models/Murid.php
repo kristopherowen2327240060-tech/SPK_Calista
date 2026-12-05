@@ -69,6 +69,11 @@ class Murid extends Model
         return $this->hasMany(Prestasi::class, 'id_murid');
     }
 
+    public function notifikasi(): HasMany
+    {
+        return $this->hasMany(Notifikasi::class, 'id_murid');
+    }
+
     public function pengguna(): HasOne
     {
         return $this->hasOne(Pengguna::class, 'id_murid');
