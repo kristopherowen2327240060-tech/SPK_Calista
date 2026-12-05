@@ -8,8 +8,17 @@
         <h1>Perankingan murid berprestasi</h1>
         <p><b>{{ $periode->nama() }}</b>. Metode hybrid SAW-TOPSIS per instrumen. {{ $periode->isAktif() ? 'Hanya murid active dengan nilai C1 sampai C5 lengkap yang dihitung.' : 'Dihitung dari nilai dan bobot yang dikunci saat periode ditutup.' }}</p>
     </div>
-    <div class="actions">@include('partials.periode', ['rute' => 'spk.calculate'])<a href="{{ route('report.index', ['periode' => $periode->id_periode]) }}" class="btn btn-line"><i class="bi bi-file-earmark-text"></i>Buka laporan</a></div>
+    <div class="actions">@include('partials.periode', ['rute' => 'spk.calculate', 'params' => ['instrumen' => $instrumen]])<a href="{{ route('report.index', ['periode' => $periode->id_periode]) }}" class="btn btn-line"><i class="bi bi-file-earmark-text"></i>Buka laporan</a></div>
 </div>
+
+@if(count($daftarInstrumen) > 1)
+    <div class="chips mb-3 no-print" aria-label="Pilih instrumen">
+        @foreach($daftarInstrumen as $nama => $jumlah)
+            <a class="chip {{ $instrumen === $nama ? 'on' : '' }}" href="{{ route('spk.calculate', ['periode' => $periode->id_periode, 'instrumen' => $nama]) }}" @if($instrumen === $nama) aria-current="page" @endif>{{ $nama }} <span class="num">{{ $jumlah }}</span></a>
+        @endforeach
+        <a class="chip {{ $instrumen === 'semua' ? 'on' : '' }}" href="{{ route('spk.calculate', ['periode' => $periode->id_periode, 'instrumen' => 'semua']) }}" @if($instrumen === 'semua') aria-current="page" @endif>Semua instrumen <span class="num">{{ array_sum($daftarInstrumen) }}</span></a>
+    </div>
+@endif
 
 @forelse($results as $instrument => $g)
     <section class="panel">

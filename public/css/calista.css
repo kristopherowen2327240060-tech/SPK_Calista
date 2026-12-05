@@ -146,6 +146,9 @@ a.stat:hover { border-color: var(--c-primary); color: inherit; }
 .chip:hover { border-color: var(--c-primary); color: var(--c-primary-dark); }
 .chip.on { background: var(--c-side); border-color: var(--c-side); color: #fff; }
 .filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1rem; }
+.search-box { position: relative; flex: 1 1 260px; max-width: 380px; }
+.search-box i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--c-muted); pointer-events: none; }
+.search-box .form-control { padding-left: 2.3rem; }
 
 /* ---------- Formulir ---------- */
 .form-label { font-weight: 600; margin-bottom: .35rem; }

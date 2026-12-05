@@ -316,9 +316,18 @@ class SpkController extends Controller
     public function calculateSpk(Request $request, SpkCalculator $calculator)
     {
         $periode = PeriodeUjian::dariRequest($request);
+        $semua = $calculator->calculate($periode);
+
+        // Ditampilkan per instrumen (bawaan: instrumen pertama); ?instrumen=semua menampilkan seluruhnya
+        $pilihan = (string) $request->query('instrumen', '');
+        if ($pilihan !== 'semua' && ! array_key_exists($pilihan, $semua)) {
+            $pilihan = (string) array_key_first($semua);
+        }
 
         return view('spk.ranking', [
-            'results' => $calculator->calculate($periode),
+            'results' => $pilihan === 'semua' ? $semua : array_intersect_key($semua, [$pilihan => true]),
+            'daftarInstrumen' => array_map(fn ($g) => count($g['rankings']), $semua),
+            'instrumen' => $pilihan,
             'periode' => $periode,
             'daftarPeriode' => PeriodeUjian::daftar(),
         ]);

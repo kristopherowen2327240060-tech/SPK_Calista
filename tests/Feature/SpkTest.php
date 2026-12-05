@@ -840,4 +840,35 @@ class SpkTest extends TestCase
         $this->actingAs($this->user('pemilik'))->post("/spk/periods/{$lama->id_periode}/reopen", ['alasan' => 'Salah tutup'])->assertSessionHas('success');
         $this->assertSame(0, \App\Models\Notifikasi::where('id_periode', $lama->id_periode)->count());
     }
+
+    public function test_halaman_c3_punya_pencarian_murid(): void
+    {
+        $murid = Murid::first();
+        $this->actingAs($this->user('guru'))->get('/spk/evaluations/c3')->assertOk()
+            ->assertSee('Cari nama atau kode murid')
+            ->assertSee('data-cari="'.mb_strtolower($murid->nama_murid.' '.$murid->kode_murid).'"', false)
+            ->assertSee('Murid tidak ditemukan');
+    }
+
+    public function test_perankingan_per_instrumen(): void
+    {
+        $piano = Instrumen::where('nama_instrumen', 'Piano')->value('id_instrumen');
+        foreach (['Ana', 'Budi'] as $n) {
+            $m = Murid::create(['nama_murid' => $n, 'id_instrumen' => $piano]);
+            foreach (Kriteria::all() as $k) {
+                Penilaian::updateOrCreate(['id_periode' => PeriodeUjian::aktif()->id_periode, 'id_murid' => $m->id_murid, 'id_kriteria' => $k->id_kriteria], ['nilai' => 3]);
+            }
+        }
+        $admin = $this->user('admin');
+
+        // Bawaan: instrumen pertama saja (Drum), Piano tidak ikut tampil
+        $this->actingAs($admin)->get('/spk/calculate')->assertOk()
+            ->assertSee('<h2>Drum</h2>', false)->assertDontSee('<h2>Piano</h2>', false)->assertSee('Semua instrumen');
+        $this->actingAs($admin)->get('/spk/calculate?instrumen=Piano')->assertOk()
+            ->assertSee('<h2>Piano</h2>', false)->assertDontSee('<h2>Drum</h2>', false);
+        $this->actingAs($admin)->get('/spk/calculate?instrumen=semua')->assertOk()
+            ->assertSee('<h2>Piano</h2>', false)->assertSee('<h2>Drum</h2>', false);
+        // Nama instrumen tidak dikenal: kembali ke instrumen pertama
+        $this->actingAs($admin)->get('/spk/calculate?instrumen=xyz')->assertOk()->assertSee('<h2>Drum</h2>', false);
+    }
 }

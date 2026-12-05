@@ -18,6 +18,26 @@
     <span class="tag no">&lt; 60: Sangat kurang (1)</span>
 </div>
 
+{{-- Pencarian di halaman ini saja (tanpa memuat ulang), agar guru tidak perlu menggulir seluruh daftar murid --}}
+<div class="filters c3-filters">
+    <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="search" id="c3-cari" class="form-control" placeholder="Cari nama atau kode murid" aria-label="Cari nama atau kode murid" autocomplete="off">
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <select id="c3-instrumen" class="form-select w-auto" aria-label="Filter instrumen">
+            <option value="">Semua instrumen</option>
+            @foreach($students->pluck('instrumen.nama_instrumen')->unique()->sort() as $nama)<option value="{{ $nama }}">{{ $nama }}</option>@endforeach
+        </select>
+        <select id="c3-status" class="form-select w-auto" aria-label="Filter status nilai">
+            <option value="">Semua status</option>
+            <option value="belum">Belum diisi</option>
+            <option value="tersimpan">Sudah tersimpan</option>
+        </select>
+        <span class="text-muted small" id="c3-jumlah" aria-live="polite"></span>
+    </div>
+</div>
+
 <form action="{{ route('evaluations.c3.store') }}" method="POST" id="form-c3">
     @csrf
     <div class="panel">
@@ -35,7 +55,9 @@
                     @php($eval = $evaluations[$student->id_murid] ?? null)
                     {{-- Sudah ada rincian indikator: tampil terkunci, guru klik Edit untuk mengubah. Setelah validasi gagal, baris yang sedang diisi tetap terbuka. --}}
                     @php($terkunci = $eval && $eval->nilaiIndikator->isNotEmpty() && ! old("indikator.{$student->id_murid}"))
-                    <tr data-row data-locked="{{ $terkunci ? 1 : 0 }}">
+                    <tr data-row data-locked="{{ $terkunci ? 1 : 0 }}"
+                        data-cari="{{ mb_strtolower($student->nama_murid.' '.$student->kode_murid) }}" data-instrumen="{{ $student->instrumen->nama_instrumen }}"
+                        data-tersimpan="{{ $eval ? 1 : 0 }}">
                         <td><b>{{ $student->nama_murid }}</b><div class="small text-muted"><span class="code">{{ $student->kode_murid }}</span> {{ $student->instrumen->nama_instrumen }}</div>
                             @if($eval && $eval->nilaiIndikator->isNotEmpty())
                                 <div class="d-flex align-items-center gap-1 mt-1 text-nowrap">
@@ -59,6 +81,9 @@
                 @empty
                     <tr><td colspan="9"><div class="empty">Belum ada murid aktif.</div></td></tr>
                 @endforelse
+                @if($students->isNotEmpty())
+                    <tr id="c3-kosong" hidden><td colspan="{{ $indicators->count() + 4 }}"><div class="empty"><i class="bi bi-search"></i><b>Murid tidak ditemukan</b>Coba kata kunci atau filter lain.</div></td></tr>
+                @endif
                 </tbody>
             </table>
         </div>
@@ -114,6 +139,38 @@
         }));
         update();
     });
+
+    // Pencarian & filter. Baris yang disembunyikan tetap ikut terkirim, jadi isian yang sudah diketik tidak hilang.
+    (() => {
+        const cari = document.getElementById('c3-cari'), inst = document.getElementById('c3-instrumen'), status = document.getElementById('c3-status');
+        if (!cari) return;
+        const rows = [...document.querySelectorAll('[data-row]')];
+        const KEY = 'c3-filter';
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(KEY) || '{}');
+            cari.value = saved.q || ''; inst.value = saved.i || ''; status.value = saved.s || '';
+        } catch (e) {}
+        const terapkan = () => {
+            const q = cari.value.trim().toLowerCase();
+            let tampil = 0;
+            rows.forEach(r => {
+                const cocok = (!q || r.dataset.cari.includes(q))
+                    && (!inst.value || r.dataset.instrumen === inst.value)
+                    && (!status.value || (status.value === 'tersimpan') === (r.dataset.tersimpan === '1'));
+                r.hidden = !cocok;
+                if (cocok) tampil++;
+            });
+            document.getElementById('c3-kosong').hidden = tampil > 0;
+            document.getElementById('c3-jumlah').textContent = `Menampilkan ${tampil} dari ${rows.length} murid`;
+            try { sessionStorage.setItem(KEY, JSON.stringify({ q: cari.value, i: inst.value, s: status.value })); } catch (e) {}
+        };
+        cari.addEventListener('input', terapkan);
+        inst.addEventListener('change', terapkan);
+        status.addEventListener('change', terapkan);
+        // Enter di kolom cari tidak mengirim form nilai
+        cari.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        terapkan();
+    })();
 
     // Jangan kirim bila masih ada nilai di luar 1-100 (fase capture: sebelum pencegah kirim ganda di calista.js).
     document.addEventListener('submit', e => {

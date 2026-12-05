@@ -27,3 +27,5 @@ Thumbs.db
 /.claude
 *.sql
 *.bak
+
+/backup
